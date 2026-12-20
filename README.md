@@ -113,6 +113,38 @@ e use a senha que você colocou em `ADMIN_PASSWORD`.
 
 ---
 
+## Publicar na Vercel (alternativa ao Render)
+
+O mesmo código também roda na **Vercel** como função serverless
+(`api/index.js` + `vercel.json`): todas as rotas vão para a função, que
+serve a página, o chat e a área do dono. O banco continua sendo o Neon
+(Passo 1) e o código continua no GitHub (Passo 2).
+
+1. Entre em <https://vercel.com> e crie uma conta (pode entrar com o
+   GitHub, assim ela já enxerga seu repositório).
+2. Clique em **Add New** → **Project** e importe o repositório
+   `Monster-edit`. Não precisa mudar nenhuma configuração de build.
+3. Antes de publicar, em **Environment Variables**, preencha as mesmas
+   variáveis do Render — direto lá na Vercel, nunca no chat nem no código:
+   - `DATABASE_URL`: o texto comprido copiado do Neon (se o Neon mostrar
+     uma opção **pooled**/com pooler, prefira essa na Vercel).
+   - `ADMIN_PASSWORD`: sua senha forte e só sua para entrar em `/admin`.
+   - `SESSION_SECRET`: um texto longo e aleatório (pelo menos 32
+     caracteres). Não é uma senha que você precise decorar.
+   - `SITE_URL` (opcional): depois do primeiro deploy, o endereço do site
+     na Vercel. Ajuda o Google (sitemap).
+4. Clique em **Deploy** e aguarde. No fim, a Vercel mostra o endereço do
+   site, algo como `https://monster-edit.vercel.app`. Esse é o link para
+   divulgar; os pedidos você vê em `/admin` no mesmo endereço.
+
+Diferenças para o Render: na Vercel o site não "dorme" por 15 minutos
+(a primeira visita depois de um tempo parado pode demorar alguns
+segundos a mais, só isso), e cada atualização enviada para a branch
+`main` no GitHub publica uma nova versão automaticamente. Os pedidos
+continuam salvos no Neon nos dois casos.
+
+---
+
 ## Aparecer no Google
 
 O site já vem preparado: título e descrição em português, `robots.txt`
@@ -184,6 +216,9 @@ resposta, mudança de status, acessos negados, `robots.txt` e `sitemap.xml`.
 monster-edit-site/
 ├── package.json        # scripts start/test e dependência pg
 ├── render.yaml         # deploy no Render (plano free)
+├── vercel.json         # deploy na Vercel (rotas -> função serverless)
+├── api/
+│   └── index.js        # entrada serverless da Vercel (usa src/server.js)
 ├── .env.example        # modelo das variáveis (sem segredos)
 ├── src/
 │   └── server.js       # servidor Node (API, chat, admin, SEO)

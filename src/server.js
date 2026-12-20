@@ -248,7 +248,9 @@ class PostgresStore {
     this.pool = new Pool({
       connectionString,
       ssl: isLocal ? false : { rejectUnauthorized: false },
-      max: 5,
+      // Serverless (Vercel): várias instâncias podem existir ao mesmo tempo,
+      // então cada uma usa só 1 conexão para não estourar o limite do Neon.
+      max: process.env.VERCEL ? 1 : 5,
     });
   }
 
@@ -773,40 +775,71 @@ async function handleRequest(store, req, res) {
   res.end('Página não encontrada.');
 }
 
-async function main() {
-  if (IS_PRODUCTION && !process.env.DATABASE_URL) {
-    console.warn(
-      '[Monster Edit] AVISO: produção sem DATABASE_URL. Os pedidos NÃO ficarão salvos de forma permanente.'
+
+/* Store compartilhado, inicializado uma única vez por instância.
+   No modo tradicional (Render/local) o main() aguarda essa inicialização
+   antes de ouvir a porta. No modo serverless (Vercel, via api/index.js)
+   a primeira requisição dispara a inicialização e as seguintes reutilizam
+   a mesma instância enquanto ela estiver "quente". */
+let sharedStore = null;
+let sharedStoreReady = null;
+
+function getStore() {
+  if (!sharedStoreReady) {
+    if (IS_PRODUCTION && !process.env.DATABASE_URL) {
+      console.warn(
+        '[Monster Edit] AVISO: produção sem DATABASE_URL. Os pedidos NÃO ficarão salvos de forma permanente.'
+      );
+    }
+    if (!ADMIN_PASSWORD || !SESSION_SECRET) {
+      console.warn('[Monster Edit] AVISO: defina ADMIN_PASSWORD e SESSION_SECRET para usar a área do dono (/admin).');
+    }
+    sharedStore = createStore();
+    sharedStoreReady = sharedStore.init().then(
+      () => sharedStore,
+      (err) => {
+        // Falha na inicialização: limpa o cache para a próxima
+        // requisição tentar de novo em vez de falhar para sempre.
+        sharedStore = null;
+        sharedStoreReady = null;
+        throw err;
+      }
     );
   }
-  if (!ADMIN_PASSWORD || !SESSION_SECRET) {
-    console.warn('[Monster Edit] AVISO: defina ADMIN_PASSWORD e SESSION_SECRET para usar a área do dono (/admin).');
-  }
+  return sharedStoreReady;
+}
 
-  const store = createStore();
-  await store.init();
-
-  const server = http.createServer((req, res) => {
-    handleRequest(store, req, res).catch((err) => {
-      if (err && err.code === 'BODY_TOO_LARGE') {
-        if (!res.headersSent) {
-          res.on('finish', () => req.destroy());
-          sendJson(res, 413, { error: 'Mensagem grande demais.' }, { Connection: 'close' });
-        }
-        return;
-      }
-      if (err && err.code === 'INVALID_JSON') {
-        if (!res.headersSent) sendJson(res, 400, { error: 'Dados inválidos.' });
-        return;
-      }
-      console.error('[Monster Edit] Erro interno:', err && err.message ? err.message : 'desconhecido');
+/* Handler (req, res) reutilizável: é o que a função serverless da
+   Vercel exporta e o que o servidor HTTP tradicional usa. */
+async function handler(req, res) {
+  try {
+    const store = await getStore();
+    await handleRequest(store, req, res);
+  } catch (err) {
+    if (err && err.code === 'BODY_TOO_LARGE') {
       if (!res.headersSent) {
-        sendJson(res, 500, { error: 'Algo deu errado no servidor. Tente de novo.' });
-      } else {
-        res.end();
+        res.on('finish', () => req.destroy());
+        sendJson(res, 413, { error: 'Mensagem grande demais.' }, { Connection: 'close' });
       }
-    });
-  });
+      return;
+    }
+    if (err && err.code === 'INVALID_JSON') {
+      if (!res.headersSent) sendJson(res, 400, { error: 'Dados inválidos.' });
+      return;
+    }
+    console.error('[Monster Edit] Erro interno:', err && err.message ? err.message : 'desconhecido');
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: 'Algo deu errado no servidor. Tente de novo.' });
+    } else {
+      res.end();
+    }
+  }
+}
+
+async function main() {
+  await getStore();
+
+  const server = http.createServer(handler);
 
   server.listen(PORT, () => {
     console.log('[Monster Edit] Servidor ouvindo na porta ' + server.address().port);
@@ -820,4 +853,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { EDIT_TYPES, STATUSES };
+module.exports = { EDIT_TYPES, STATUSES, handler };
