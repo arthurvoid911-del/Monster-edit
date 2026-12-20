@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.1"},"description":"Monster Edit — site público para pedir edits com chat que salva os pedidos.","engines":{"node":">=20"},"name":"monster-edit","private":true,"scripts":{"start":"node src/server.js","test":"node test/test.js"},"version":"1.0.0"}

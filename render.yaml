@@ -1,0 +1,22 @@
+# Blueprint do Render: cria o web service gratuito do Monster Edit.
+# As variáveis com sync: false são preenchidas por você no painel do Render
+# (nunca coloque segredos neste arquivo).
+services:
+  - type: web
+    name: monster-edit
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      # SITE_URL é opcional e pode ser adicionada depois do primeiro deploy
+      # (Environment → Add Environment Variable), quando o endereço existir.

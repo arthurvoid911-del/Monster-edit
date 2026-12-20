@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Monster Edit — Área do dono</title>
+  <meta name="description" content="Área do dono do Monster Edit para ver pedidos, responder no chat e mudar o status dos edits.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="logo" aria-hidden="true">✂️</div>
+    <div>
+      <h1>Monster Edit</h1>
+      <p>Área do dono</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="login">
+      <h2>Entrar</h2>
+      <form id="form-login">
+        <label>
+          Senha do dono
+          <input id="senha" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="botao principal">Entrar</button>
+        <p id="erro-login" class="erro" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="card hidden" id="painel">
+      <div class="chat-cabecalho">
+        <h2>Pedidos recebidos</h2>
+        <div>
+          <button type="button" id="btn-recarregar" class="botao">Atualizar</button>
+          <button type="button" id="btn-sair" class="botao discreto">Sair</button>
+        </div>
+      </div>
+      <p id="sem-pedidos" class="muted hidden">Nenhum pedido ainda.</p>
+      <div id="lista-pedidos"></div>
+      <p id="erro-painel" class="erro" role="alert"></p>
+    </section>
+
+    <section class="card hidden" id="detalhe">
+      <button type="button" id="btn-voltar" class="botao discreto">← Voltar aos pedidos</button>
+      <div class="chat-cabecalho">
+        <div>
+          <h2 id="detalhe-titulo">Pedido</h2>
+          <p id="detalhe-resumo" class="muted"></p>
+          <p id="detalhe-material"></p>
+        </div>
+        <span id="detalhe-status" class="status"></span>
+      </div>
+
+      <label>
+        Status do pedido
+        <select id="select-status"></select>
+      </label>
+
+      <div id="detalhe-mensagens" class="mensagens" aria-live="polite"></div>
+      <form id="form-resposta" class="form-mensagem">
+        <label class="sr-only" for="resposta">Responder</label>
+        <textarea id="resposta" maxlength="2000" rows="2" placeholder="Responder ao cliente..." required></textarea>
+        <button type="submit" class="botao principal">Enviar</button>
+      </form>
+      <p id="erro-detalhe" class="erro" role="alert"></p>
+      <button type="button" id="btn-apagar" class="botao perigo">Apagar este pedido</button>
+    </section>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
